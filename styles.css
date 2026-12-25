@@ -1,0 +1,137 @@
+/* Library On Autopilot — Enterprise SaaS Styles */
+
+:root {
+  --brand-start: #1d4ed8;
+  --brand-mid: #2563eb;
+  --brand-end: #0284c7;
+  --surface-glass: rgba(255, 255, 255, 0.86);
+  --surface-border: rgba(37, 99, 235, 0.16);
+  --surface-border-hover: rgba(37, 99, 235, 0.34);
+  --shadow-glass: 0 12px 32px -8px rgba(15, 52, 138, 0.12);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #eef5ff;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.22) 0px, transparent 52%),
+    radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.22) 0px, transparent 50%),
+    radial-gradient(at 80% 100%, rgba(79, 70, 229, 0.16) 0px, transparent 55%),
+    linear-gradient(180deg, #f8fbff 0%, #eaf2ff 100%);
+  background-attachment: fixed;
+  color: #0f172a;
+  font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+}
+
+.glass-panel {
+  background: var(--surface-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--shadow-glass);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.glass-panel:hover {
+  border-color: var(--surface-border-hover);
+}
+
+.brand-gradient {
+  background: linear-gradient(135deg, var(--brand-start) 0%, var(--brand-mid) 48%, var(--brand-end) 100%);
+}
+
+/* Interactive Seat Map Tiles */
+.seat-tile {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  position: relative;
+}
+
+.seat-tile:hover {
+  transform: translateY(-2px) scale(1.03);
+  z-index: 20;
+}
+
+.seat-tile:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.seat-tooltip {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 6px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.seat-tile:hover .seat-tooltip,
+.seat-tile:focus-visible .seat-tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Toast Notification Animation */
+@keyframes toastSlide {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toast-item {
+  animation: toastSlide 0.22s ease-out forwards;
+}
+
+/* Subtle Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.3);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(37, 99, 235, 0.45);
+}
+
+/* Smooth Print / PDF Receipt Styles */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #printableReceipt,
+  #printableReceipt * {
+    visibility: visible !important;
+  }
+
+  #printableReceipt {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 32px !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

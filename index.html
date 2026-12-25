@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Library On Autopilot — Enterprise SaaS Dashboard</title>
+  <meta name="description" content="Multi-tenant study library management SaaS dashboard with live seat map, pro-rata fee calculator, WhatsApp fee reminders, student registry, broadcast hub, digital receipts, and monthly P&L analytics." />
+  <meta property="og:title" content="Library On Autopilot — Enterprise SaaS Dashboard" />
+  <meta property="og:description" content="Manage study library seats, students, fees, WhatsApp reminders, digital receipts, and monthly profit & loss analytics in EN, Hindi, and Hinglish." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231d4ed8'/%3E%3Cstop offset='100%25' stop-color='%230284c7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 23c-3.3 0-6-2.7-6-6s2.7-6 6-6 6 2.7 6 6-2.7 6-6 6zm0 6c-6.8-3.8-13.7-4.5-18-3.5V48c5.2-1 11.7.1 18 4 6.3-3.9 12.8-5 18-4V25.5c-4.3-1-11.2-.3-18 3.5z' fill='%23fff'/%3E%3C/svg%3E" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Devanagari', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="fixed bottom-5 right-5 z-[120] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none no-print"></div>
+
+  <!-- AUTH GATE (Multi-Tenant Sign In / Sign Up / Student Portal) -->
+  <section id="authGate" class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div class="glass-panel rounded-3xl w-full max-w-xl p-6 sm:p-8 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 pb-4">
+        <div class="flex items-center gap-3 select-none cursor-pointer" ondblclick="handleBrandTripleTap()" onclick="handleBrandTap()" title="Library On Autopilot">
+          <div class="w-12 h-12 rounded-2xl brand-gradient flex items-center justify-center text-white shadow-lg shadow-blue-600/30 shrink-0">
+            <i class="fa-solid fa-book-open-reader text-xl"></i>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">Library On Autopilot</h1>
+            <p class="text-xs font-semibold text-blue-600" data-i18n="auth_subtitle">Permanent Multi-Tenant SaaS Dashboard</p>
+          </div>
+        </div>
+        <!-- 3-Way Language Switcher -->
+        <div class="inline-flex rounded-xl bg-blue-50 p-1 border border-blue-200/80" role="group" aria-label="Language switcher">
+          <button type="button" id="authLangEn" data-lang="en" onclick="setLanguage('en')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">EN</button>
+          <button type="button" id="authLangHi" data-lang="hi" onclick="setLanguage('hi')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">हिं</button>
+          <button type="button" id="authLangHinglish" data-lang="hinglish" onclick="setLanguage('hinglish')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">Hinglish</button>
+        </div>
+      </div>
+
+      <!-- Mode Switch -->
+      <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-blue-50/90 border border-blue-200/70" role="tablist">
+        <button id="authTabSignIn" type="button" role="tab" onclick="setAuthMode('signin')" class="py-2 rounded-xl text-xs font-extrabold transition" data-i18n="signin_tab">Sign In</button>
+        <button id="authTabSignUp" type="button" role="tab" onclick="setAuthMode('signup')" class="py-2 rounded-xl text-xs font-extrabold transition" data-i18n="signup_tab">Owner Sign Up</button>
+        <button id="authTabStudent" type="button" role="tab" onclick="setAuthMode('student')" class="py-2 rounded-xl text-xs font-extrabold transition" data-i18n="student_tab">Student Portal</button>
+      </div>
+
+      <div id="authErrorBox" role="alert" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs font-semibold text-rose-700"></div>
+
+      <!-- SIGN IN FORM -->
+      <form id="signInForm" onsubmit="handleSignIn(event)" class="space-y-4">
+        <div>
+          <label for="signInId" class="block text-xs font-bold text-slate-700 mb-1.5" data-i18n="login_id_label">Mobile Number or Email</label>
+          <input id="signInId" type="text" required autocomplete="username" placeholder="9876543210 or owner@library.com"
+            class="w-full rounded-xl bg-white border border-blue-200 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+        </div>
+        <div>
+          <label for="signInPassword" class="block text-xs font-bold text-slate-700 mb-1.5" data-i18n="password_label">Password</label>
+          <div class="relative">
+            <input id="signInPassword" type="password" required autocomplete="current-password" placeholder="••••••••"
+              class="w-full rounded-xl bg-white border border-blue-200 pl-3.5 pr-10 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+            <button type="button" onclick="togglePasswordVisibility('signInPassword', this)" aria-label="Toggle password visibility"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
+              <i class="fa-regular fa-eye text-xs"></i>
+            </button>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
+          <input id="staySignedIn" type="checkbox" checked class="rounded border-blue-300 text-blue-600 focus:ring-blue-500" />
+          <span data-i18n="stay_signed_in">Keep me signed in on this device</span>
+        </label>
+        <button id="signInSubmitBtn" type="submit" class="w-full py-3 rounded-xl brand-gradient text-white text-sm font-extrabold shadow-lg shadow-blue-600/25 hover:opacity-95 active:scale-[0.99] transition" data-i18n="signin_btn">
+          Sign In to Library
+        </button>
+      </form>
+
+      <!-- SIGN UP FORM -->
+      <form id="signUpForm" onsubmit="handleSignUp(event)" class="space-y-3.5 hidden">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="signUpLibName" class="block text-xs font-bold text-slate-700 mb-1" data-i18n="library_name_label">Library Name</label>
+            <input id="signUpLibName" type="text" required placeholder="e.g. Udaan Study Hub"
+              class="w-full rounded-xl bg-white border border-blue-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+          </div>
+          <div>
+            <label for="signUpOwnerName" class="block text-xs font-bold text-slate-700 mb-1" data-i18n="owner_name_label">Owner Name</label>
+            <input id="signUpOwnerName" type="text" required placeholder="e.g. Vikram Singh"
+              class="w-full rounded-xl bg-white border border-blue-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="signUpId" class="block text-xs font-bold text-slate-700 mb-1" data-i18n="login_id_label">Mobile Number or Email</label>
+            <input id="signUpId" type="text" required autocomplete="username" placeholder="9876543210"
+              class="w-full rounded-xl bg-white border border-blue-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+          </div>
+          <div>
+            <label for="signUpSeats" class="block text-xs font-bold text-slate-700 mb-1" data-i18n="seats_label">Total Seats (1-500)</label>
+            <input id="signUpSeats" type="number" min="1" max="500" value="60" required
+              class="w-full rounded-xl bg-white border border-blue-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+          </div>
+        </div>
+        <div>
+          <label for="signUpCity" class="block text-xs font-bold text-slate-700 mb-1" data-i18n="city_label">City / Full Address</label>
+          <input id="signUpCity" type="text" required placeholder="e.g. Khekra, Baghpat, UP"
+            class="w-full rounded-xl bg-white border border-blue-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+        </div>
+        <div>
+          <label for="signUpPassword" class="block text-xs font-bold text-slate-700 mb-1" data-i18n="password_label">Password (min 6 chars)</label>
+          <div class="relative">
+            <input id="signUpPassword" type="password" minlength="6" required autocomplete="new-password" placeholder="Create strong password"
+              class="w-full rounded-xl bg-white border border-blue-200 pl-3.5 pr-10 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+            <button type="button" onclick="togglePasswordVisibility('signUpPassword', this)" aria-label="Toggle password visibility"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
+              <i class="fa-regular fa-eye text-xs"></i>
+            </button>
+          </div>
+        </div>
+        <button id="signUpSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold shadow-lg shadow-emerald-600/20 active:scale-[0.99] transition" data-i18n="signup_btn">
+          Register Permanent Account
+        </button>
+      </form>
+
+      <!-- STUDENT SIGN IN FORM -->
+      <form id="studentSignInForm" onsubmit="handleStudentSignIn(event)" class="space-y-3.5 hidden">
+        <div>
+          <label for="stuLoginLibrary" class="block text-xs font-bold text-slate-700 mb-1" data-i18n="select_library">Select Library</label>
+          <select id="stuLoginLibrary" required class="w-full rounded-xl bg-white border border-blue-200 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"></select>
+        </div>
+        <div>
+          <label for="stuLoginWhatsapp" class="block text-xs font-bold text-slate-700 mb-1" data-i18n="stu_wa_label">Registered WhatsApp Number (10 digits)</label>
+          <input id="stuLoginWhatsapp" type="tel" inputmode="numeric" maxlength="10" pattern="\d{10}" required placeholder="9876543210"
+            class="w-full rounded-xl bg-white border border-blue-200 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+        </div>
+        <button id="studentSignInBtn" type="submit" class="w-full py-3 rounded-xl brand-gradient text-white text-sm font-extrabold shadow-lg shadow-blue-600/25 hover:opacity-95 active:scale-[0.99] transition" data-i18n="open_student_portal">
+          Open Student Portal
+        </button>
+      </form>
+
+      <div class="text-[11px] text-slate-500 flex items-center justify-between pt-2 border-t border-blue-100 select-none cursor-pointer" onclick="handleBrandTap()">
+        <span class="flex items-center gap-1.5">
+          <i class="fa-solid fa-shield-halved text-blue-600"></i>
+          <span data-i18n="security_note">Salted SHA-256 credentials • Isolated tenant storage</span>
+        </span>
+        <span class="font-semibold text-slate-400">v4.0</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- APP SHELL (Shown after Sign In) -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Header -->
+    <div class="lg:hidden sticky top-0 z-40 glass-panel border-b border-blue-200/70 px-4 py-3 flex items-center justify-between no-print">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="handleBrandTap()">
+        <div class="w-9 h-9 rounded-xl brand-gradient flex items-center justify-center text-white shadow-sm">
+          <i class="fa-solid fa-book-open-reader text-sm"></i>
+        </div>
+        <div class="min-w-0">
+          <div id="mobileLibName" class="text-sm font-black text-slate-900 leading-tight truncate max-w-[180px]">Library</div>
+          <div class="text-[10px] font-bold text-blue-600 tracking-wide">AUTOPILOT</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="mobileLangBtn" onclick="cycleLanguage()" class="px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-xs font-extrabold text-blue-700">EN</button>
+        <button id="mobileMenuBtn" onclick="toggleSidebar()" aria-label="Open navigation menu" class="p-2 rounded-xl bg-blue-600 text-white"><i class="fa-solid fa-bars"></i></button>
+      </div>
+    </div>
+
+    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 hidden lg:hidden no-print"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 glass-panel border-r border-blue-200/70 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0 no-print">
+      <div class="flex flex-col flex-1 min-h-0">
+        <div class="p-4 border-b border-blue-100 flex items-center gap-3 select-none cursor-pointer" onclick="handleBrandTap()">
+          <img id="sidebarDp" src="" alt="Library logo" class="w-11 h-11 rounded-xl object-cover border-2 border-blue-500/40 shrink-0 bg-blue-600" />
+          <div class="min-w-0">
+            <div id="sidebarLibName" class="text-sm font-black text-slate-900 truncate">--</div>
+            <div id="sidebarOwnerName" class="text-[11px] font-semibold text-slate-500 truncate">--</div>
+          </div>
+        </div>
+
+        <nav class="p-3 space-y-1 overflow-y-auto flex-1" aria-label="Dashboard navigation">
+          <button data-nav="overview" data-role="owner" onclick="switchNav('overview')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+            <i class="fa-solid fa-chart-pie fa-fw"></i> <span data-i18n="nav_overview">Overview &amp; Profit</span>
+          </button>
+          <button data-nav="seats" data-role="owner" onclick="switchNav('seats')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+            <i class="fa-solid fa-chair fa-fw"></i> <span data-i18n="nav_seats">Live Seat Map</span>
+          </button>
+          <button data-nav="calculator" data-role="owner" onclick="switchNav('calculator')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+            <i class="fa-solid fa-calculator fa-fw"></i> <span data-i18n="nav_calc">Pro-Rata Calculator</span>
+          </button>
+          <button data-nav="whatsapp" data-role="owner" onclick="switchNav('whatsapp')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+            <i class="fa-brands fa-whatsapp fa-fw text-emerald-600"></i> <span data-i18n="nav_whatsapp">Fee Due &amp; WhatsApp</span>
+          </button>
+          <button data-nav="broadcast" data-role="owner" onclick="switchNav('broadcast')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+            <i class="fa-solid fa-bullhorn fa-fw text-blue-600"></i> <span data-i18n="nav_broadcast">Broadcast Hub</span>
+          </button>
+          <button data-nav="registry" data-role="owner" onclick="switchNav('registry')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+            <i class="fa-solid fa-users fa-fw text-sky-600"></i> <span data-i18n="nav_registry">Student Registry</span>
+          </button>
+          <button data-nav="messages" data-role="all" onclick="switchNav('messages')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+            <i class="fa-brands fa-whatsapp fa-fw text-emerald-600"></i> <span data-i18n="nav_messages">Student Chat</span>
+          </button>
+          <button data-nav="subscriptions" data-role="all" onclick="switchNav('subscriptions')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+            <i class="fa-solid fa-crown fa-fw text-amber-500"></i> <span data-i18n="nav_subs">Sub Requests</span>
+          </button>
+          <button data-nav="settings" data-role="owner" onclick="switchNav('settings')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+            <i class="fa-solid fa-sliders fa-fw text-indigo-600"></i> <span data-i18n="nav_settings">Branding &amp; Security</span>
+          </button>
+          <button data-nav="audit" data-role="owner" onclick="switchNav('audit')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition">
+            <i class="fa-solid fa-clock-rotate-left fa-fw text-slate-600"></i> <span data-i18n="nav_audit">Audit &amp; Backup</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-3 border-t border-blue-100 space-y-2">
+        <div id="subPill" class="rounded-xl bg-blue-50 border border-blue-200 px-3 py-2 text-[11px]">
+          <div class="flex items-center justify-between font-bold">
+            <span id="subStatusText" class="text-emerald-700">ACTIVE</span>
+            <span id="subExpiryText" class="text-slate-600">--</span>
+          </div>
+        </div>
+        <button id="signOutBtn" onclick="signOut()" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+          <i class="fa-solid fa-right-from-bracket mr-1.5"></i> <span data-i18n="sign_out">Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Desktop Top Bar -->
+      <header class="hidden lg:flex sticky top-0 z-30 glass-panel border-b border-blue-200/70 px-6 py-3 items-center justify-between gap-4 no-print">
+        <div class="relative flex-1 max-w-md">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+          <input id="searchInput" oninput="renderCurrentView()" type="text" data-i18n-placeholder="search_placeholder" placeholder="Search student, seat #, phone..."
+            class="w-full rounded-xl bg-white border border-blue-200 pl-9 pr-4 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition" />
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="inline-flex rounded-xl bg-blue-50 p-1 border border-blue-200">
+            <button type="button" data-lang="en" onclick="setLanguage('en')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold">EN</button>
+            <button type="button" data-lang="hi" onclick="setLanguage('hi')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold">हिं</button>
+            <button type="button" data-lang="hinglish" onclick="setLanguage('hinglish')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold">Hinglish</button>
+          </div>
+          <button id="quickCheckInBtn" onclick="openSeatModal(firstFreeSeat())" class="px-4 py-2 rounded-xl brand-gradient text-white text-xs font-extrabold shadow-md shadow-blue-600/25 hover:opacity-95 transition">
+            <i class="fa-solid fa-user-plus mr-1.5"></i> <span data-i18n="quick_checkin">Quick Check-In</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="p-4 sm:p-6 max-w-[1560px] w-full mx-auto flex-1 space-y-6 no-print">
+
+        <!-- STUDENT SELF-SERVICE BANNER (Shown only in Student Portal mode) -->
+        <div id="studentSeatBanner" class="hidden glass-panel rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border-blue-200/80"></div>
+
+        <!-- 1. OVERVIEW & PROFIT -->
+        <section id="view-overview" class="app-view space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="glass-panel rounded-2xl p-5">
+              <div class="text-[11px] font-extrabold uppercase tracking-wide text-blue-700" data-i18n="kpi_revenue">Total Revenue</div>
+              <div id="kpiRev" class="text-3xl font-black text-slate-900 mt-1.5">₹0</div>
+              <div class="text-xs text-slate-500 mt-1"><span data-i18n="paid">Paid</span>: <strong id="kpiPaid" class="text-emerald-600">₹0</strong></div>
+            </div>
+            <div class="glass-panel rounded-2xl p-5">
+              <div class="text-[11px] font-extrabold uppercase tracking-wide text-amber-700" data-i18n="kpi_expenses">Monthly Expenses</div>
+              <div id="kpiExp" class="text-3xl font-black text-amber-600 mt-1.5">₹0</div>
+              <div class="text-xs text-slate-500 mt-1">Rent • WiFi • Bijli • Custom</div>
+            </div>
+            <div class="glass-panel rounded-2xl p-5">
+              <div class="text-[11px] font-extrabold uppercase tracking-wide text-emerald-700" data-i18n="kpi_profit">Net Profit</div>
+              <div id="kpiProfit" class="text-3xl font-black text-emerald-600 mt-1.5">₹0</div>
+              <div class="text-xs text-slate-500 mt-1"><span data-i18n="due">Due</span>: <strong id="kpiDue" class="text-rose-600">₹0</strong></div>
+            </div>
+            <div class="glass-panel rounded-2xl p-5">
+              <div class="text-[11px] font-extrabold uppercase tracking-wide text-indigo-700" data-i18n="kpi_occupancy">Occupancy &amp; Rate</div>
+              <div id="kpiOcc" class="text-3xl font-black text-blue-700 mt-1.5">0/0</div>
+              <div class="text-xs text-slate-500 mt-1"><span data-i18n="collection_rate">Collection</span>: <strong id="kpiRate" class="text-indigo-600">0%</strong></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <div class="xl:col-span-2 glass-panel rounded-2xl p-5">
+              <h2 class="text-sm font-black text-slate-900 mb-3" data-i18n="chart_title">Revenue vs Expenses vs Net Profit</h2>
+              <div class="rounded-xl bg-blue-50/70 border border-blue-100 p-3">
+                <canvas id="profitCanvas" class="w-full h-60 block"></canvas>
+              </div>
+            </div>
+            <div class="glass-panel rounded-2xl p-5 space-y-3">
+              <h2 class="text-sm font-black text-slate-900" data-i18n="expenses_heading">Editable Expenses</h2>
+              <div class="space-y-2.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="expRent" class="font-semibold text-slate-700">Rent (₹)</label>
+                  <input id="expRent" type="number" min="0" oninput="saveExpenses()" class="w-28 rounded-lg bg-white border border-blue-200 px-2.5 py-1.5 text-right font-bold focus:outline-none focus:border-blue-600" />
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <label for="expWifi" class="font-semibold text-slate-700">WiFi (₹)</label>
+                  <input id="expWifi" type="number" min="0" oninput="saveExpenses()" class="w-28 rounded-lg bg-white border border-blue-200 px-2.5 py-1.5 text-right font-bold focus:outline-none focus:border-blue-600" />
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <label for="expBijli" class="font-semibold text-slate-700">Bijli / Electricity (₹)</label>
+                  <input id="expBijli" type="number" min="0" oninput="saveExpenses()" class="w-28 rounded-lg bg-white border border-blue-200 px-2.5 py-1.5 text-right font-bold focus:outline-none focus:border-blue-600" />
+                </div>
+                <div id="customExpensesList" class="space-y-2"></div>
+                <div class="flex gap-2 pt-1">
+                  <input id="customExpLabel" type="text" placeholder="e.g. Water" class="flex-1 min-w-0 rounded-lg bg-white border border-blue-200 px-2.5 py-1.5 text-xs focus:outline-none focus:border-blue-600" />
+                  <input id="customExpAmt" type="number" min="0" placeholder="₹" class="w-16 rounded-lg bg-white border border-blue-200 px-2 py-1.5 text-xs text-right focus:outline-none focus:border-blue-600" />
+                  <button type="button" id="addCustomExpBtn" onclick="addCustomExpense()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold transition">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4-Month Profit & Loss Growth Comparison & Rolling Backup -->
+          <div class="glass-panel rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-black text-slate-900">Monthly Profit &amp; Loss Growth (4-Month Backup)</h2>
+                <p class="text-[11px] text-slate-500">Navigate Previous / Forward months, save monthly P&amp;L snapshots, and track library growth.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="shiftMonth(-1)" class="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-extrabold hover:bg-blue-100 transition">
+                  <i class="fa-solid fa-chevron-left mr-1"></i>Prev
+                </button>
+                <span id="activeMonthLabel" class="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-xs font-black text-slate-900 min-w-[116px] text-center">--</span>
+                <button type="button" onclick="shiftMonth(1)" class="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-extrabold hover:bg-blue-100 transition">
+                  Next<i class="fa-solid fa-chevron-right ml-1"></i>
+                </button>
+                <button type="button" onclick="saveMonthlySnapshot()" class="px-3.5 py-1.5 rounded-xl brand-gradient text-white text-xs font-extrabold shadow-sm hover:opacity-95 transition">
+                  <i class="fa-solid fa-floppy-disk mr-1"></i>Save Month Record
+                </button>
+                <button type="button" onclick="export4MonthBackup()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition">
+                  <i class="fa-solid fa-download mr-1"></i>4-Mo Backup
+                </button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
+              <div class="xl:col-span-2 rounded-xl bg-blue-50/70 border border-blue-100 p-3">
+                <canvas id="growthCanvas" class="w-full h-56 block"></canvas>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead>
+                    <tr class="border-b border-blue-100 text-slate-500 uppercase text-[10px]">
+                      <th class="py-2 px-1.5">Month</th>
+                      <th class="py-2 px-1.5">Rev</th>
+                      <th class="py-2 px-1.5">Exp</th>
+                      <th class="py-2 px-1.5">Net P/L</th>
+                    </tr>
+                  </thead>
+                  <tbody id="monthlyHistoryBody" class="divide-y divide-blue-50"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. LIVE SEAT MAP -->
+        <section id="view-seats" class="app-view hidden space-y-5">
+          <div class="glass-panel rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-black text-slate-900" data-i18n="nav_seats">Live Seat Map</h2>
+                <p class="text-xs text-slate-500" data-i18n="seat_hint">Click any seat to check-in, edit, mark paid, view receipt, or vacate.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label for="seatCapInput" class="text-xs font-bold text-slate-600" data-i18n="seats_label">Total Seats (1-500)</label>
+                <input id="seatCapInput" type="number" min="1" max="500" class="w-20 rounded-xl bg-white border border-blue-200 px-3 py-1.5 text-xs font-bold text-center focus:outline-none focus:border-blue-600" />
+                <button type="button" id="setSeatsBtn" onclick="updateSeatCap()" class="px-3.5 py-1.5 rounded-xl brand-gradient text-white text-xs font-extrabold shadow-sm hover:opacity-95 transition" data-i18n="set_seats">Set Seats</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-blue-100">
+              <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter seats by shift">
+                <button type="button" data-shift="All" onclick="setShiftFilter('All')" class="shift-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">All</button>
+                <button type="button" data-shift="Full-Day" onclick="setShiftFilter('Full-Day')" class="shift-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">Full-Day</button>
+                <button type="button" data-shift="Morning" onclick="setShiftFilter('Morning')" class="shift-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">Morning</button>
+                <button type="button" data-shift="Evening" onclick="setShiftFilter('Evening')" class="shift-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">Evening</button>
+                <button type="button" data-shift="Night" onclick="setShiftFilter('Night')" class="shift-btn px-3 py-1.5 rounded-xl text-xs font-bold transition">Night</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-600">
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-white border border-dashed border-blue-300"></span>Available</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span>Paid</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500"></span>Due</span>
+              </div>
+            </div>
+
+            <div id="seatSummaryRow" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+          </div>
+
+          <div class="glass-panel rounded-2xl p-5">
+            <div id="seatGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-3"></div>
+          </div>
+        </section>
+
+        <!-- 3. PRO-RATA CALCULATOR -->
+        <section id="view-calculator" class="app-view hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-panel rounded-2xl p-6 space-y-5">
+              <div>
+                <h2 class="text-base font-black text-slate-900" data-i18n="nav_calc">Pro-Rata Calculator</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Calculate exact remaining-day fee for mid-month admissions and share instantly on WhatsApp.</p>
+              </div>
+              <div class="space-y-4 text-xs">
+                <div>
+                  <label for="calcDate" class="block font-bold text-slate-700 mb-1.5" data-i18n="joining_date">Joining Date</label>
+                  <input id="calcDate" type="date" oninput="calcProRata()" onchange="calcProRata()"
+                    class="w-full rounded-xl bg-white border border-blue-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-blue-600" />
+                </div>
+                <div>
+                  <label for="calcFee" class="block font-bold text-slate-700 mb-1.5" data-i18n="monthly_fee">Monthly Fee (₹)</label>
+                  <input id="calcFee" type="number" min="0" value="1200" oninput="calcProRata()"
+                    class="w-full rounded-xl bg-white border border-blue-200 px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-blue-600" />
+                </div>
+                <div>
+                  <label for="calcShift" class="block font-bold text-slate-700 mb-1.5" data-i18n="shift">Shift</label>
+                  <select id="calcShift" onchange="calcProRata()"
+                    class="w-full rounded-xl bg-white border border-blue-200 px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-blue-600">
+                    <option value="Full-Day">Full-Day</option>
+                    <option value="Morning">Morning</option>
+                    <option value="Evening">Evening</option>
+                    <option value="Night">Night</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-6 flex flex-col justify-between gap-6">
+              <div class="space-y-4">
+                <div class="rounded-2xl bg-blue-50/80 border border-blue-200/80 p-5 space-y-3">
+                  <div class="flex items-center justify-between text-xs font-bold text-slate-600">
+                    <span data-i18n="remaining_days">Remaining Days</span>
+                    <span id="calcDaysText" class="text-sm font-black text-blue-700">-- / --</span>
+                  </div>
+                  <div class="flex items-center justify-between text-xs font-bold text-slate-600">
+                    <span>Per-Day Rate</span>
+                    <span id="calcRateText" class="text-sm font-bold text-slate-800">₹0 / day</span>
+                  </div>
+                  <div class="border-t border-blue-200 pt-3 flex items-baseline justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wide text-slate-600" data-i18n="payable_fee">Payable Fee</span>
+                    <span id="calcAmtText" class="text-4xl font-black text-emerald-600">₹0</span>
+                  </div>
+                </div>
+                <p id="calcSummaryLine" class="text-xs text-slate-500">Select a joining date and monthly fee to preview the exact admission quote.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" id="assignFromCalcBtn" onclick="assignSeatFromCalc()" class="py-3 px-4 rounded-xl brand-gradient text-white text-xs font-extrabold shadow-lg shadow-blue-600/20 hover:opacity-95 transition">
+                  <i class="fa-solid fa-chair mr-1.5"></i><span data-i18n="assign_seat_btn">Assign Free Seat</span>
+                </button>
+                <button type="button" id="shareQuoteWaBtn" onclick="shareQuoteWhatsApp()" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/20 transition">
+                  <i class="fa-brands fa-whatsapp mr-1.5"></i><span data-i18n="share_wa_btn">Share on WhatsApp</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. FEE DUE & WHATSAPP -->
+        <section id="view-whatsapp" class="app-view hidden space-y-5">
+          <div class="glass-panel rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-black text-slate-900" data-i18n="auto_rules">1st &amp; 4th Tarikh Automation</h2>
+                <p class="text-xs text-slate-500">Configure monthly due cycle reminders and send instant WhatsApp fee invoices.</p>
+              </div>
+              <button type="button" id="trigger1stBtn" onclick="trigger1stCycle()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-sm transition">
+                <i class="fa-solid fa-bell mr-1.5"></i><span data-i18n="trigger_1st">Mark All Occupied Due (1st Cycle)</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <label class="flex items-center justify-between gap-3 rounded-xl bg-blue-50/70 border border-blue-200 px-4 py-3 cursor-pointer">
+                <span class="font-bold text-slate-800" data-i18n="rule_1st">1st Tarikh Auto Fee Due</span>
+                <input id="rule1st" type="checkbox" onchange="saveRules()" class="w-4 h-4 rounded border-blue-300 text-blue-600 focus:ring-blue-500" />
+              </label>
+              <label class="flex items-center justify-between gap-3 rounded-xl bg-emerald-50/70 border border-emerald-200 px-4 py-3 cursor-pointer">
+                <span class="font-bold text-slate-800" data-i18n="rule_4th">4th Tarikh Unpaid Invoice</span>
+                <input id="rule4th" type="checkbox" onchange="saveRules()" class="w-4 h-4 rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500" />
+              </label>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-2xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-black text-slate-900" data-i18n="due_list_title">Pending Fee Due List</h3>
+              <span id="dueCountBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-700">0 Due</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[560px]">
+                <thead>
+                  <tr class="border-b border-blue-100 text-slate-500 uppercase text-[10px]">
+                    <th class="py-2 px-2">Student</th>
+                    <th class="py-2 px-2">Seat / Shift</th>
+                    <th class="py-2 px-2">Fee Due</th>
+                    <th class="py-2 px-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="dueBody" class="divide-y divide-blue-50"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. BROADCAST HUB -->
+        <section id="view-broadcast" class="app-view hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-panel rounded-2xl p-5 space-y-4">
+              <div>
+                <h2 class="text-base font-black text-slate-900" data-i18n="nav_broadcast">Broadcast Hub</h2>
+                <p class="text-xs text-slate-500">Pick a quick template or compose a custom library notice and open it in WhatsApp.</p>
+              </div>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <button type="button" onclick="useTemplate('due')" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold hover:bg-amber-100 transition">Fee Due Template</button>
+                <button type="button" onclick="useTemplate('holiday')" class="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 font-bold hover:bg-blue-100 transition">Holiday Notice</button>
+                <button type="button" onclick="useTemplate('wifi')" class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold hover:bg-emerald-100 transition">WiFi Update</button>
+              </div>
+              <textarea id="broadcastMsg" rows="5" placeholder="Write announcement for your students..."
+                class="w-full rounded-xl bg-white border border-blue-200 p-3.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"></textarea>
+              <button type="button" id="sendBroadcastBtn" onclick="sendBroadcast()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-md shadow-emerald-600/20 transition">
+                <i class="fa-brands fa-whatsapp mr-1.5"></i><span data-i18n="send_broadcast">Log &amp; Open WhatsApp</span>
+              </button>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-5 space-y-3">
+              <h3 class="text-sm font-black text-slate-900">Recent Broadcast Log</h3>
+              <div id="broadcastLog" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. STUDENT REGISTRY -->
+        <section id="view-registry" class="app-view hidden space-y-4">
+          <div class="glass-panel rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-black text-slate-900" data-i18n="nav_registry">Student Registry</h2>
+                <p id="registryCountSub" class="text-xs text-slate-500">Complete student records with WhatsApp, calling, ID proof status, and payment history.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="exportCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition">
+                  <i class="fa-solid fa-file-csv mr-1.5"></i>Export CSV
+                </button>
+                <button type="button" onclick="openSeatModal(firstFreeSeat())" class="px-3.5 py-2 rounded-xl brand-gradient text-white text-xs font-extrabold shadow-sm hover:opacity-95 transition">
+                  <i class="fa-solid fa-user-plus mr-1.5"></i>+ Add / Edit Student
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[760px]">
+                <thead>
+                  <tr class="border-b border-blue-100 text-slate-500 uppercase text-[10px]">
+                    <th class="py-2 px-2">Student &amp; Guardian</th>
+                    <th class="py-2 px-2">WhatsApp / Phone</th>
+                    <th class="py-2 px-2">Seat &amp; Exam</th>
+                    <th class="py-2 px-2">ID Proof</th>
+                    <th class="py-2 px-2">Fee Status</th>
+                    <th class="py-2 px-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="registryBody" class="divide-y divide-blue-50"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. WHATSAPP-STYLE STUDENT MESSAGING -->
+        <section id="view-messages" class="app-view hidden">
+          <div class="glass-panel rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-3 min-h-[540px]">
+            <div class="border-b lg:border-b-0 lg:border-r border-blue-100 p-4 space-y-3 bg-white/60">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-black text-slate-900">Conversations</h2>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Live</span>
+              </div>
+              <div id="chatThreadList" class="space-y-1.5 max-h-[440px] overflow-y-auto"></div>
+            </div>
+            <div class="lg:col-span-2 flex flex-col bg-slate-50/70">
+              <div class="px-4 py-3 border-b border-blue-100 bg-white/90 flex items-center justify-between">
+                <div>
+                  <div id="chatActiveTitle" class="text-sm font-black text-slate-900">Select a student</div>
+                  <div id="chatActiveSub" class="text-[11px] text-slate-500">Enter to send • Shift + Enter for new line</div>
+                </div>
+              </div>
+              <div id="chatMessagesBox" class="flex-1 p-4 space-y-2.5 overflow-y-auto max-h-[380px]"></div>
+              <div class="p-3 border-t border-blue-100 bg-white flex items-end gap-2">
+                <textarea id="chatInput" rows="1" onkeydown="handleChatKeydown(event)" placeholder="Type a message..."
+                  class="flex-1 rounded-2xl border border-blue-200 px-3.5 py-2.5 text-xs focus:outline-none focus:border-emerald-500 resize-none max-h-28"></textarea>
+                <button type="button" id="sendChatBtn" onclick="sendChatMessage()" aria-label="Send message" class="w-10 h-10 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow transition">
+                  <i class="fa-solid fa-paper-plane text-xs"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. SUBSCRIPTION REQUESTS (OWNER APPROVAL ONLY) -->
+        <section id="view-subscriptions" class="app-view hidden space-y-4">
+          <div class="glass-panel rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-black text-slate-900">Student Subscription Requests</h2>
+                <p class="text-xs text-slate-500">Only this library's Owner can approve, reject, or activate student subscriptions.</p>
+              </div>
+              <button type="button" onclick="openStudentSubRequestPrompt()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition">+ New Request</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[680px]">
+                <thead>
+                  <tr class="border-b border-blue-100 text-slate-500 uppercase text-[10px]">
+                    <th class="py-2 px-2">Student</th>
+                    <th class="py-2 px-2">Plan &amp; Duration</th>
+                    <th class="py-2 px-2">Amount</th>
+                    <th class="py-2 px-2">Requested</th>
+                    <th class="py-2 px-2">Status</th>
+                    <th class="py-2 px-2 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="ownerSubRequestsBody" class="divide-y divide-blue-50"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. BRANDING & SECURITY -->
+        <section id="view-settings" class="app-view hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-panel rounded-2xl p-5 space-y-4">
+              <h2 class="text-base font-black text-slate-900" data-i18n="branding_title">Library Branding &amp; DP</h2>
+              <div class="flex items-center gap-4">
+                <img id="settingsDpPreview" src="" alt="Library DP preview" class="w-16 h-16 rounded-2xl object-cover border-2 border-blue-500/40 bg-blue-600 shrink-0" />
+                <div class="space-y-1.5">
+                  <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-extrabold cursor-pointer hover:bg-blue-100 transition">
+                    <i class="fa-solid fa-image"></i> Upload Logo / DP
+                    <input type="file" accept="image/*" onchange="uploadLibraryDp(event)" class="hidden" />
+                  </label>
+                  <div class="text-[11px] text-slate-500">Auto-resized to optimize local storage.</div>
+                </div>
+              </div>
+              <div class="space-y-3 text-xs">
+                <div>
+                  <label for="settingsLibName" class="block font-bold text-slate-700 mb-1" data-i18n="library_name_label">Library Name</label>
+                  <input id="settingsLibName" type="text" class="w-full rounded-xl bg-white border border-blue-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-blue-600" />
+                </div>
+                <div>
+                  <label for="settingsOwnerName" class="block font-bold text-slate-700 mb-1" data-i18n="owner_name_label">Owner Name</label>
+                  <input id="settingsOwnerName" type="text" class="w-full rounded-xl bg-white border border-blue-200 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-blue-600" />
+                </div>
+              </div>
+              <button type="button" onclick="saveBrandingSettings()" class="w-full py-2.5 rounded-xl brand-gradient text-white text-xs font-extrabold shadow-md hover:opacity-95 transition" data-i18n="save_changes">Save Branding</button>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-5 space-y-4">
+              <h2 class="text-base font-black text-slate-900" data-i18n="security_title">Account Password &amp; Webhook Sync</h2>
+              <div class="space-y-3 text-xs">
+                <div>
+                  <label for="newAccountPass" class="block font-bold text-slate-700 mb-1">New Account Password (min 6 chars)</label>
+                  <div class="flex gap-2">
+                    <input id="newAccountPass" type="password" minlength="6" placeholder="Enter new password"
+                      class="flex-1 min-w-0 rounded-xl bg-white border border-blue-200 px-3.5 py-2 text-sm focus:outline-none focus:border-blue-600" />
+                    <button type="button" onclick="updateAccountPassword()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold whitespace-nowrap transition" data-i18n="update_pass">Update Password</button>
+                  </div>
+                </div>
+                <div class="pt-3 border-t border-blue-100">
+                  <label for="webhookUrl" class="block font-bold text-slate-700 mb-1">External Webhook URL (optional JSON POST sync)</label>
+                  <div class="flex gap-2">
+                    <input id="webhookUrl" type="url" placeholder="https://example.com/webhook"
+                      class="flex-1 min-w-0 rounded-xl bg-white border border-blue-200 px-3.5 py-2 text-sm focus:outline-none focus:border-blue-600" />
+                    <button type="button" onclick="syncWebhook()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold whitespace-nowrap transition" data-i18n="sync_now">Sync Snapshot</button>
+                  </div>
+                </div>
+                <div class="rounded-xl bg-blue-50/70 border border-blue-100 p-3 text-[11px] text-slate-600 space-y-1">
+                  <div><strong>Tenant ID:</strong> <span id="settingsTenantId" class="font-mono text-slate-800">--</span></div>
+                  <div><strong>Storage:</strong> Isolated browser <code class="px-1 py-0.5 bg-white rounded border border-blue-100">localStorage</code> (use Audit &amp; Backup to export JSON/CSV snapshots).</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10. AUDIT & BACKUP -->
+        <section id="view-audit" class="app-view hidden space-y-4">
+          <div class="glass-panel rounded-2xl p-5 flex flex-wrap gap-3 items-center justify-between">
+            <div>
+              <h2 class="text-base font-black text-slate-900" data-i18n="nav_audit">Audit &amp; Backup</h2>
+              <p class="text-xs text-slate-500">Export full CSV records, back up your tenant JSON, or restore from a saved file.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="exportCsv()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition"><i class="fa-solid fa-file-csv mr-1.5"></i>Export CSV</button>
+              <button type="button" onclick="exportBackup()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition"><i class="fa-solid fa-download mr-1.5"></i>Backup JSON</button>
+              <label class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold cursor-pointer transition">
+                <i class="fa-solid fa-upload mr-1.5"></i>Restore JSON
+                <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+          <div id="auditFeed" class="glass-panel rounded-2xl p-5 space-y-2 max-h-[460px] overflow-y-auto text-xs"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- LOCK OVERLAY (Subscription Expired / Blocked) -->
+  <div id="lockOverlay" class="fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4 no-print">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-7 text-center space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <h3 class="text-lg font-black text-slate-900" data-i18n="locked_title">Subscription Locked</h3>
+      <p id="lockReasonText" class="text-xs text-slate-600"></p>
+      <button type="button" onclick="signOut()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold" data-i18n="sign_out">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- PENDING ADMIN APPROVAL OVERLAY -->
+  <div id="pendingApprovalOverlay" class="fixed inset-0 z-[102] bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4 no-print">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-7 text-center space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl shadow-inner">
+        <i class="fa-solid fa-hourglass-half"></i>
+      </div>
+      <h3 class="text-lg font-black text-slate-900" data-i18n="pending_title">Account Pending Admin Approval</h3>
+      <p id="pendingMessageText" class="text-xs text-slate-600 leading-relaxed" data-i18n="pending_msg">
+        Your library registration has been received. Please wait for Admin verification.
+      </p>
+      <div id="pendingMetaBox" class="rounded-xl bg-blue-50 border border-blue-200 p-3 text-left text-[11px] text-slate-700 space-y-1"></div>
+      <button type="button" onclick="closePendingOverlay()" class="w-full py-2.5 rounded-xl brand-gradient text-white text-xs font-extrabold shadow-md">Back to Sign In</button>
+    </div>
+  </div>
+
+  <!-- COMPREHENSIVE SEAT / STUDENT CHECK-IN MODAL -->
+  <div id="seatModal" class="fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 no-print">
+    <div class="glass-panel rounded-2xl w-full max-w-2xl p-5 sm:p-6 space-y-3.5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-blue-100 pb-2.5">
+        <div>
+          <h3 id="seatModalTitle" class="text-base font-black text-slate-900">Seat #1 — Student Admission &amp; Edit</h3>
+          <p class="text-[11px] text-slate-500">Enter complete student details for WhatsApp invoices, records &amp; emergency contact.</p>
+        </div>
+        <button type="button" onclick="closeModal('seatModal')" aria-label="Close modal" class="text-slate-500 hover:text-slate-900 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <input type="hidden" id="seatModalNo" />
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label for="seatStuName" class="block font-bold text-slate-700 mb-1">Full Name *</label>
+          <input id="seatStuName" type="text" placeholder="Student Full Name" class="w-full rounded-xl bg-white border border-blue-200 px-3 py-2" />
+        </div>
+        <div>
+          <label for="seatStuWhatsapp" class="block font-bold text-slate-700 mb-1">WhatsApp Number (10 digits) *</label>
+          <input id="seatStuWhatsapp" type="tel" inputmode="numeric" maxlength="10" placeholder="9876543210" class="w-full rounded-xl bg-white border border-emerald-300 px-3 py-2 font-semibold" />
+        </div>
+        <div>
+          <label for="seatStuPhone" class="block font-bold text-slate-700 mb-1">Alternate / Calling Number</label>
+          <input id="seatStuPhone" type="tel" maxlength="12" placeholder="Calling Mobile Number" class="w-full rounded-xl bg-white border border-blue-200 px-3 py-2" />
+        </div>
+        <div>
+          <label for="seatStuGuardian" class="block font-bold text-slate-700 mb-1">Father's / Guardian's Name</label>
+          <input id="seatStuGuardian" type="text" placeholder="Father / Guardian Name" class="w-full rounded-xl bg-white border border-blue-200 px-3 py-2" />
+        </div>
+        <div>
+          <label for="seatStuEmergency" class="block font-bold text-slate-700 mb-1">Emergency Contact Number</label>
+          <input id="seatStuEmergency" type="tel" maxlength="12" placeholder="Emergency Contact" class="w-full rounded-xl bg-white border border-blue-200 px-3 py-2" />
+        </div>
+        <div>
+          <label for="seatStuEmail" class="block font-bold text-slate-700 mb-1">Email Address (optional)</label>
+          <input id="seatStuEmail" type="email" placeholder="student@email.com" class="w-full rounded-xl bg-white border border-blue-200 px-3 py-2" />
+        </div>
+      </div>
+
+      <div class="text-xs">
+        <label for="seatStuAddress" class="block font-bold text-slate-700 mb-1">Full Residential Address</label>
+        <textarea id="seatStuAddress" rows="2" placeholder="House No., Street, Locality, City, State, PIN" class="w-full rounded-xl bg-white border border-blue-200 px-3 py-2"></textarea>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div>
+          <label for="seatStuExam" class="block font-bold text-slate-700 mb-1">Exam / Purpose</label>
+          <select id="seatStuExam" class="w-full rounded-xl bg-white border border-blue-200 px-3 py-2 font-semibold">
+            <option value="UPSC">UPSC</option>
+            <option value="SSC">SSC</option>
+            <option value="JEE">JEE</option>
+            <option value="NEET">NEET</option>
+            <option value="CA">CA</option>
+            <option value="College">College</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="seatStuIdType" class="block font-bold text-slate-700 mb-1">ID Proof Type</label>
+          <select id="seatStuIdType" class="w-full rounded-xl bg-white border border-blue-200 px-3 py-2 font-semibold">
+            <option value="College ID">College ID</option>
+            <option value="Driving License">Driving License</option>
+            <option value="Voter ID">Voter ID</option>
+            <option value="Passport">Passport</option>
+            <option value="PAN Card">PAN Card</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="seatStuIdNumber" class="block font-bold text-slate-700 mb-1">ID Proof Number</label>
+          <input id="seatStuIdNumber" type="text" placeholder="ID Number" class="w-full rounded-xl bg-white border border-blue-200 px-3 py-2" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div>
+          <label for="seatStuShift" class="block font-bold text-slate-700 mb-1">Shift</label>
+          <select id="seatStuShift" class="w-full rounded-xl bg-white border border-blue-200 px-2.5 py-2 font-bold">
+            <option value="Full-Day">Full-Day</option>
+            <option value="Morning">Morning</option>
+            <option value="Evening">Evening</option>
+            <option value="Night">Night</option>
+          </select>
+        </div>
+        <div>
+          <label for="seatStuJoinDate" class="block font-bold text-slate-700 mb-1">Joining Date</label>
+          <input id="seatStuJoinDate" type="date" class="w-full rounded-xl bg-white border border-blue-200 px-2.5 py-2 font-semibold" />
+        </div>
+        <div>
+          <label for="seatStuFee" class="block font-bold text-slate-700 mb-1">Monthly Fee (₹)</label>
+          <input id="seatStuFee" type="number" min="0" value="1200" class="w-full rounded-xl bg-white border border-blue-200 px-2.5 py-2 font-bold" />
+        </div>
+        <div>
+          <label for="seatStuStatus" class="block font-bold text-slate-700 mb-1">Payment Status</label>
+          <select id="seatStuStatus" class="w-full rounded-xl bg-white border border-blue-200 px-2.5 py-2 font-bold">
+            <option value="paid">Paid</option>
+            <option value="due">Due</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label for="seatStuNextDue" class="block font-bold text-slate-700 mb-1">Next Due Date</label>
+          <input id="seatStuNextDue" type="date" class="w-full rounded-xl bg-white border border-blue-200 px-3 py-2 font-semibold" />
+        </div>
+        <div>
+          <span class="block font-bold text-slate-700 mb-1">ID Photo / Proof Upload Status</span>
+          <label class="flex items-center gap-2 rounded-xl bg-blue-50 border border-blue-200 px-3 py-2 font-semibold text-slate-700 cursor-pointer">
+            <input id="seatIdProof" type="checkbox" class="rounded text-blue-600" />
+            <span>ID Proof &amp; Photo Verified</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="text-xs">
+        <label for="seatStuNotes" class="block font-bold text-slate-700 mb-1">Notes / Special Remarks</label>
+        <textarea id="seatStuNotes" rows="2" placeholder="Locker number, timing preference, scholarship/discount notes..." class="w-full rounded-xl bg-white border border-blue-200 px-3 py-2"></textarea>
+      </div>
+
+      <div class="sticky -bottom-5 sm:-bottom-6 -mx-5 sm:-mx-6 px-5 sm:px-6 py-3 bg-white/95 backdrop-blur-sm flex flex-wrap justify-between gap-2 border-t border-blue-100 rounded-b-2xl">
+        <button type="button" id="vacateSeatBtn" onclick="vacateCurrentSeat()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold hidden transition">Vacate Seat</button>
+        <div class="flex gap-2 ml-auto">
+          <button type="button" id="modalReceiptBtn" onclick="openReceiptFromSeatModal()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold hidden transition">Receipt</button>
+          <button type="button" id="saveSeatBtn" onclick="saveSeatModal()" class="px-5 py-2 rounded-xl brand-gradient text-white text-xs font-extrabold shadow hover:opacity-95 transition">Save Student</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPANDABLE STUDENT PROFILE DRAWER -->
+  <div id="studentDrawer" class="fixed inset-0 z-[98] bg-slate-950/50 backdrop-blur-sm hidden justify-end no-print">
+    <div class="glass-panel bg-white/95 w-full max-w-md h-full p-5 sm:p-6 overflow-y-auto shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-blue-100 pb-3">
+        <div>
+          <h3 id="drawerStuName" class="text-base font-black text-slate-900">Student Profile</h3>
+          <div id="drawerStuSeatMeta" class="text-xs font-bold text-blue-600">Seat #--</div>
+        </div>
+        <button type="button" onclick="closeModal('studentDrawer')" aria-label="Close profile drawer" class="p-2 rounded-xl bg-blue-50 text-slate-600 hover:text-slate-900"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="drawerActionBar" class="grid grid-cols-3 gap-2 text-xs"></div>
+      <div id="drawerDetailsGrid" class="space-y-2.5 text-xs"></div>
+      <div class="border-t border-blue-100 pt-3">
+        <h4 class="text-xs font-black text-slate-900 mb-2">Payment History</h4>
+        <div id="drawerPaymentHistory" class="space-y-1.5 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECEIPT MODAL -->
+  <div id="receiptModal" class="fixed inset-0 z-[105] bg-slate-950/65 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div id="printableReceipt" class="bg-white text-slate-900 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <div id="recLibName" class="text-base font-black">Library</div>
+          <div class="text-[11px] text-slate-500">Digital Fee Receipt</div>
+        </div>
+        <div id="recId" class="text-xs font-black text-blue-600">#REC-0000</div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div><span class="text-slate-500">Student:</span> <strong id="recStudent">--</strong></div>
+        <div><span class="text-slate-500">Seat:</span> <strong id="recSeat">--</strong></div>
+        <div><span class="text-slate-500">Date:</span> <strong id="recDate">--</strong></div>
+        <div><span class="text-slate-500">Amount:</span> <strong id="recAmount" class="text-emerald-700">₹0</strong></div>
+      </div>
+      <div class="flex gap-2 no-print pt-2">
+        <button type="button" onclick="window.print()" class="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Print / PDF</button>
+        <button type="button" onclick="shareReceiptWa()" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">WhatsApp</button>
+        <button type="button" onclick="closeModal('receiptModal')" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HIDDEN 6-DIGIT SUPER ADMIN KEY PROMPT -->
+  <div id="adminKeyModal" class="fixed inset-0 z-[115] bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4 no-print">
+    <form onsubmit="verifyAdminKey(event)" class="glass-panel rounded-2xl w-full max-w-sm p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-slate-900"><i class="fa-solid fa-key text-blue-600 mr-1.5"></i>Control Key</h3>
+        <button type="button" onclick="closeModal('adminKeyModal')" aria-label="Close control key prompt" class="text-slate-400 hover:text-slate-800"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input id="adminKeyInput" type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" required placeholder="••••••"
+        class="w-full rounded-xl bg-white border border-blue-200 px-4 py-2.5 text-center text-lg tracking-[0.5em] font-black focus:outline-none focus:border-blue-600" />
+      <button type="submit" class="w-full py-2.5 rounded-xl brand-gradient text-white text-xs font-extrabold">Unlock</button>
+    </form>
+  </div>
+
+  <!-- HIDDEN SUPER ADMIN CONSOLE -->
+  <div id="adminConsoleModal" class="fixed inset-0 z-[115] bg-slate-950/80 backdrop-blur-md hidden items-center justify-center p-4 no-print">
+    <div class="glass-panel rounded-3xl w-full max-w-5xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <h3 class="text-base font-black text-slate-900">Super Admin Console</h3>
+          <span id="pendingCountBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">0 Pending</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="rotateAdminKeyInput" type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" placeholder="New 6-digit key"
+            class="w-36 rounded-xl bg-white border border-blue-200 px-3 py-1.5 text-xs font-bold" />
+          <button type="button" onclick="rotateAdminKey()" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Rotate Key</button>
+          <button type="button" onclick="closeModal('adminConsoleModal')" class="px-3 py-1.5 rounded-xl bg-blue-50 text-slate-700 text-xs font-bold">Close</button>
+        </div>
+      </div>
+
+      <!-- Pending Approvals Section -->
+      <div class="rounded-2xl bg-amber-50/70 border border-amber-200 p-4 space-y-2">
+        <h4 class="text-xs font-black uppercase tracking-wide text-amber-900"><i class="fa-solid fa-user-clock mr-1.5"></i>Pending Owner Approvals</h4>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs min-w-[640px]">
+            <thead>
+              <tr class="border-b border-amber-200 text-amber-900/70 uppercase text-[10px]">
+                <th class="py-1.5 px-2">Library &amp; Owner</th>
+                <th class="py-1.5 px-2">Mobile / Email</th>
+                <th class="py-1.5 px-2">City / Address</th>
+                <th class="py-1.5 px-2">Registered</th>
+                <th class="py-1.5 px-2 text-right">Decision</th>
+              </tr>
+            </thead>
+            <tbody id="adminPendingRows" class="divide-y divide-amber-200/60"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Active / Managed Libraries -->
+      <div class="space-y-2">
+        <h4 class="text-xs font-black uppercase tracking-wide text-slate-700">All Libraries &amp; Subscriptions</h4>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs min-w-[700px]">
+            <thead>
+              <tr class="border-b border-blue-100 text-slate-500 uppercase text-[10px]">
+                <th class="py-2 px-2">Library</th>
+                <th class="py-2 px-2">Login ID</th>
+                <th class="py-2 px-2">Expiry</th>
+                <th class="py-2 px-2">Status</th>
+                <th class="py-2 px-2 text-right">Controls</th>
+              </tr>
+            </thead>
+            <tbody id="adminTenantRows" class="divide-y divide-blue-50"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Global Subscription Dashboard -->
+      <div class="rounded-2xl bg-blue-50/70 border border-blue-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="text-xs font-black uppercase tracking-wide text-blue-900">Global Subscription Overview</h4>
+          <div class="flex flex-wrap gap-2">
+            <input id="adminSubSearch" oninput="renderAdminConsole()" type="text" placeholder="Search owner, student, plan..."
+              class="rounded-xl bg-white border border-blue-200 px-3 py-1 text-xs" />
+            <select id="adminSubFilter" onchange="renderAdminConsole()" class="rounded-xl bg-white border border-blue-200 px-2.5 py-1 text-xs font-bold">
+              <option value="all">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+              <option value="expired">Expired</option>
+            </select>
+          </div>
+        </div>
+        <div id="adminGlobalStats" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs"></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs min-w-[720px]">
+            <thead>
+              <tr class="border-b border-blue-200 text-slate-600 uppercase text-[10px]">
+                <th class="py-1.5 px-2">Library / Owner</th>
+                <th class="py-1.5 px-2">Student</th>
+                <th class="py-1.5 px-2">Plan</th>
+                <th class="py-1.5 px-2">Amount</th>
+                <th class="py-1.5 px-2">Status</th>
+                <th class="py-1.5 px-2">Valid Till</th>
+              </tr>
+            </thead>
+            <tbody id="adminGlobalSubRows" class="divide-y divide-blue-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
